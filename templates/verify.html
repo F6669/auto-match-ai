@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}{{ t.join }}{% endblock %}
+{% block extra_css %}
+<style>
+    .login-section {
+        display: flex;
+        justify-content: center;
+        gap: 40px;
+        margin: 50px 0;
+        flex-wrap: wrap;
+    }
+    .login-box {
+        background: rgba(255,255,255,0.05);
+        border: 1px solid rgba(255,255,255,0.2);
+        border-radius: 30px;
+        padding: 30px;
+        width: 350px;
+        backdrop-filter: blur(5px);
+    }
+    .login-box h3 {
+        color: #ff6b6b;
+        margin-bottom: 20px;
+        text-align: center;
+    }
+    .login-box input {
+        width: 100%;
+        padding: 12px 15px;
+        margin-bottom: 15px;
+        background: rgba(255,255,255,0.1);
+        border: 1px solid rgba(255,255,255,0.2);
+        border-radius: 30px;
+        color: #fff;
+        font-size: 1rem;
+    }
+    .login-box input::placeholder {
+        color: #aaa;
+    }
+    .login-box button {
+        width: 100%;
+        padding: 12px;
+        background: linear-gradient(45deg, #ff6b6b, #4ecdc4);
+        border: none;
+        border-radius: 30px;
+        color: #fff;
+        font-size: 1rem;
+        font-weight: bold;
+        cursor: pointer;
+        transition: 0.3s;
+    }
+    .login-box button:hover {
+        transform: scale(1.02);
+        box-shadow: 0 5px 20px rgba(255,107,107,0.5);
+    }
+    .error-message {
+        color: #ff6b6b;
+        font-size: 0.9rem;
+        margin-bottom: 10px;
+        text-align: center;
+    }
+</style>
+{% endblock %}
+{% block content %}
+<h2 style="text-align: center; color: #4ecdc4; margin-bottom: 30px;">{{ t.join }}</h2>
+<div class="login-section">
+    <div class="login-box">
+        <h3>🔐 {{ t.user_login }}</h3>
+        <form method="POST" action="{{ url_for('login') }}">
+            <input type="text" name="phone" placeholder="{{ t.phone_placeholder }}" pattern="05\d{8}" maxlength="10" required>
+            <button type="submit">{{ t.send_code }}</button>
+        </form>
+        {% if login_error and 'رقم' in login_error %}
+        <div class="error-message">{{ login_error }}</div>
+        {% endif %}
+    </div>
+
+    <div class="login-box">
+        <h3>👑 {{ t.admin_login }}</h3>
+        <form method="POST" action="{{ url_for('login') }}">
+            <input type="text" name="admin_username" placeholder="{{ t.username }}" required>
+            <input type="password" name="admin_password" placeholder="{{ t.password }}" required>
+            <button type="submit">{{ t.login }}</button>
+        </form>
+        {% if login_error and 'المستخدم' in login_error %}
+        <div class="error-message">{{ login_error }}</div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

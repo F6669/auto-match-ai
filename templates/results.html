@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}{{ t.consultation }}{% endblock %}
+{% block extra_css %}
+<style>
+    .summary { background: rgba(255,255,255,0.1); border-radius: 30px; padding: 15px 25px; margin-bottom: 30px; color: #fff; font-size: 1.1rem; text-align: center; }
+    .car-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px,1fr)); gap: 25px; margin-bottom: 30px; }
+    .car-card { background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); border-radius: 30px; overflow: hidden; transition: all 0.3s ease; backdrop-filter: blur(5px); }
+    .car-card:hover { transform: translateY(-10px) scale(1.02); box-shadow: 0 20px 30px rgba(255,107,107,0.3); border-color: #ff6b6b; }
+    .car-image { height: 200px; background-size: cover; background-position: center; position: relative; }
+    .car-image::after { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 50px; background: linear-gradient(to top, rgba(0,0,0,0.5), transparent); }
+    .car-content { padding: 20px; }
+    .car-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+    .car-title { font-size: 1.4rem; font-weight: bold; color: #ff6b6b; }
+    .car-price { background: #4ecdc4; color: #1a1a2e; padding: 6px 12px; border-radius: 30px; font-size: 1rem; font-weight: bold; }
+    .details { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin: 15px 0; }
+    .detail-item { background: rgba(255,255,255,0.05); padding: 8px 12px; border-radius: 20px; font-size: 0.9rem; color: #eee; display: flex; align-items: center; gap: 8px; }
+    .detail-item i { color: #4ecdc4; width: 20px; }
+    .promotion { background: rgba(255,107,107,0.2); border: 1px solid #ff6b6b; padding: 10px 15px; border-radius: 30px; margin: 15px 0; color: #ff6b6b; display: flex; align-items: center; gap: 10px; }
+    .score-section { display: flex; align-items: center; justify-content: space-between; margin-top: 15px; }
+    .score-value { font-size: 1.5rem; font-weight: bold; color: #4ecdc4; }
+    .score-bar { height: 8px; background: rgba(255,255,255,0.2); border-radius: 10px; margin-top: 8px; overflow: hidden; }
+    .score-fill { height: 100%; background: linear-gradient(90deg, #ff6b6b, #4ecdc4); width: 0%; }
+    .back-btn { display: block; width: fit-content; margin: 30px auto 0; padding: 15px 40px; background: linear-gradient(45deg, #ff6b6b, #4ecdc4); border: none; border-radius: 40px; color: #fff; font-size: 1.2rem; font-weight: bold; text-decoration: none; transition: 0.3s; }
+    .back-btn:hover { transform: scale(1.05); box-shadow: 0 10px 30px rgba(255,107,107,0.5); }
+    .no-results { text-align: center; color: #ff6b6b; font-size: 1.5rem; padding: 50px; }
+    .debug-path { font-size: 0.8rem; color: #aaa; margin-top: 5px; text-align: center; direction: ltr; }
+</style>
+{% endblock %}
+{% block content %}
+<div id="resultsContainer"></div>
+<a href="/" class="back-btn"><i class="fas fa-arrow-right"></i> {{ t.back }}</a>
+
+<script>
+    // جلب الترجمة من القالب
+    const translations = {
+        results_found: "{{ t.results_found }}".replace('{count}', '{count}'),
+        promotion: "{{ t.promotion }}",
+        match_percentage: "{{ t.match_percentage }}",
+        image_path: "{{ t.image_path }}",
+        no_results: "{{ t.no_results }}"
+    };
+
+    const results = JSON.parse(localStorage.getItem('autoMatchResults') || '[]');
+    const container = document.getElementById('resultsContainer');
+
+    if (!results || results.length === 0) {
+        container.innerHTML = '<div class="no-results">' + translations.no_results + '</div>';
+    } else {
+        let html = `<div class="summary">${translations.results_found.replace('{count}', results.length)}</div>`;
+        html += '<div class="car-grid">';
+
+        results.forEach(car => {
+            let imageUrl = car.image_url || 'https://via.placeholder.com/400x200/2d2d2d/ff6b6b?text=' + car.make + '+' + car.model;
+            const debugPath = `<div class="debug-path">${translations.image_path.replace('{path}', '')} ${imageUrl}</div>`;
+
+            html += `
+                <div class="car-card">
+                    <div class="car-image" style="background-image: url('${imageUrl}'); background-color: #333;" 
+                         onerror="this.style.backgroundImage='url(https://via.placeholder.com/400x200/2d2d2d/ff6b6b?text=Image+Not+Found)'">
+                    </div>
+                    <div class="car-content">
+                        <div class="car-header">
+                            <span class="car-title">${car.make} ${car.model}</span>
+                            <span class="car-price">${car.price} ريال</span>
+                        </div>
+                        <div class="details">
+                            <div class="detail-item"><i class="fas fa-calendar-alt"></i> ${car.year}</div>
+                            <div class="detail-item"><i class="fas fa-gas-pump"></i> ${car.fuel_efficiency} كم/لتر</div>
+                            <div class="detail-item"><i class="fas fa-shield-alt"></i> ${car.safety_rating}/5</div>
+                            <div class="detail-item"><i class="fas fa-chair"></i> ${car.seats} مقاعد</div>
+                            <div class="detail-item"><i class="fas fa-tools"></i> صيانة: ${car.maintenance_cost} ريال</div>
+                            <div class="detail-item"><i class="fas fa-cogs"></i> قطع: ${car.spare_parts_cost} ريال</div>
+                        </div>
+                        ${car.promotion ? `<div class="promotion"><i class="fas fa-tags"></i> ${translations.promotion}: ${car.promotion}</div>` : ''}
+                        <div class="score-section">
+                            <span>${translations.match_percentage}</span>
+                            <span class="score-value">${car.score}%</span>
+                        </div>
+                        <div class="score-bar">
+                            <div class="score-fill" style="width: ${Math.min(car.score, 100)}%;"></div>
+                        </div>
+                        ${debugPath}
+                    </div>
+                </div>
+            `;
+        });
+
+        html += '</div>';
+        container.innerHTML = html;
+    }
+</script>
+{% endblock %}

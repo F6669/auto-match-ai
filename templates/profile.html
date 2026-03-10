@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}{{ t.profile_title }}{% endblock %}
+{% block content %}
+<div style="max-width: 600px; margin: 50px auto; background: rgba(255,255,255,0.05); border-radius: 30px; padding: 40px;">
+    <h2 style="color: #ff6b6b; margin-bottom: 20px;">👤 {{ t.profile_title }}</h2>
+    <form method="POST">
+        <div style="margin-bottom: 15px;">
+            <label style="display: block; margin-bottom: 5px;">{{ t.full_name }}</label>
+            <input type="text" name="name" value="{{ user.name if user else '' }}" style="width: 100%; padding: 12px; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); border-radius: 30px; color: #fff;">
+        </div>
+        <div style="margin-bottom: 15px;">
+            <label style="display: block; margin-bottom: 5px;">{{ t.age }}</label>
+            <input type="number" name="age" value="{{ user.age if user else '' }}" min="18" max="100" style="width: 100%; padding: 12px; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); border-radius: 30px; color: #fff;">
+        </div>
+        <div style="margin-bottom: 15px;">
+            <label style="display: block; margin-bottom: 5px;">{{ t.gender }}</label>
+            <select name="gender" style="width: 100%; padding: 12px; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); border-radius: 30px; color: #fff;">
+                <option value="ذكر" {% if user and user.gender == 'ذكر' %}selected{% endif %}>{{ t.male }}</option>
+                <option value="أنثى" {% if user and user.gender == 'أنثى' %}selected{% endif %}>{{ t.female }}</option>
+            </select>
+        </div>
+        <div style="margin-bottom: 15px;">
+            <label style="display: block; margin-bottom: 5px;">{{ t.country }}</label>
+            <input type="text" name="country" value="{{ user.country if user else 'السعودية' }}" style="width: 100%; padding: 12px; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); border-radius: 30px; color: #fff;">
+        </div>
+        <div style="margin-bottom: 15px;">
+            <label style="display: block; margin-bottom: 5px;">{{ t.email }}</label>
+            <input type="email" name="email" value="{{ user.email if user else '' }}" style="width: 100%; padding: 12px; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); border-radius: 30px; color: #fff;">
+        </div>
+        <button type="submit" style="width: 100%; padding: 15px; background: linear-gradient(45deg, #ff6b6b, #4ecdc4); border: none; border-radius: 40px; color: #fff; font-size: 1.2rem; font-weight: bold; cursor: pointer; margin-top: 20px;">{{ t.save }}</button>
+    </form>
+</div>
+{% endblock %}

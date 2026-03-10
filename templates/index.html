@@ -1,0 +1,303 @@
+{% extends "base.html" %}
+{% block title %}{{ t.consultation }}{% endblock %}
+{% block extra_css %}
+<style>
+    .questions-container {
+        max-width: 700px;
+        margin: 0 auto;
+    }
+    .question-card {
+        background: rgba(255,255,255,0.1);
+        border-radius: 30px;
+        padding: 30px;
+        margin-bottom: 20px;
+        border: 1px solid rgba(255,255,255,0.2);
+        transition: all 0.4s ease;
+        display: none;
+    }
+    .question-card.active { display: block; animation: fadeIn 0.5s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+    .question-label {
+        font-size: 1.6rem;
+        font-weight: 600;
+        color: #fff;
+        margin-bottom: 25px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    .question-label i { color: #ff6b6b; font-size: 2rem; }
+    .options-group {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 15px;
+        margin-top: 15px;
+    }
+    .option-item {
+        background: rgba(255,255,255,0.05);
+        border: 2px solid rgba(255,255,255,0.1);
+        border-radius: 60px;
+        padding: 15px 25px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        cursor: pointer;
+        transition: all 0.3s cubic-bezier(0.25,0.46,0.45,0.94);
+        color: #eee;
+        font-size: 1.1rem;
+        flex: 1 1 auto;
+        min-width: 150px;
+    }
+    .option-item:hover {
+        transform: translateY(-5px) scale(1.02);
+        background: rgba(255,107,107,0.2);
+        border-color: #ff6b6b;
+        box-shadow: 0 10px 20px rgba(255,107,107,0.3);
+    }
+    .option-item.selected {
+        background: #ff6b6b;
+        border-color: #ff6b6b;
+        color: #fff;
+        box-shadow: 0 0 20px #ff6b6b;
+    }
+    .option-item input { display: none; }
+    .option-item .checkmark {
+        width: 24px; height: 24px; border-radius: 50%; background: rgba(255,255,255,0.2);
+        display: inline-flex; align-items: center; justify-content: center;
+        transition: all 0.2s;
+    }
+    .option-item.selected .checkmark { background: #fff; color: #ff6b6b; }
+    .option-item .checkmark i { font-size: 1rem; opacity: 0; }
+    .option-item.selected .checkmark i { opacity: 1; }
+
+    .priorities-group {
+        display: flex; flex-wrap: wrap; gap: 15px; margin-top: 15px;
+    }
+    .priority-item {
+        background: rgba(255,255,255,0.05);
+        border: 2px solid rgba(255,255,255,0.1);
+        border-radius: 60px;
+        padding: 15px 25px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        cursor: pointer;
+        transition: 0.3s;
+        color: #eee;
+        font-size: 1.1rem;
+        flex: 1 1 auto;
+        min-width: 160px;
+    }
+    .priority-item:hover {
+        transform: translateY(-3px);
+        border-color: #4ecdc4;
+        background: rgba(78,205,196,0.1);
+    }
+    .priority-item.selected {
+        background: #4ecdc4;
+        border-color: #4ecdc4;
+        color: #1a1a2e;
+        box-shadow: 0 0 20px #4ecdc4;
+    }
+    .priority-item input { display: none; }
+    .priority-item .checkmark {
+        width: 24px; height: 24px; border-radius: 6px; background: rgba(255,255,255,0.2);
+        display: inline-flex; align-items: center; justify-content: center;
+    }
+    .priority-item.selected .checkmark { background: #1a1a2e; color: #4ecdc4; }
+    .priority-item .checkmark i { opacity: 0; }
+    .priority-item.selected .checkmark i { opacity: 1; }
+
+    .nav-buttons {
+        display: flex; justify-content: space-between; margin-top: 30px;
+    }
+    .nav-btn {
+        background: rgba(255,255,255,0.1);
+        border: 1px solid rgba(255,255,255,0.2);
+        color: #fff;
+        padding: 12px 30px;
+        border-radius: 40px;
+        font-size: 1.1rem;
+        cursor: pointer;
+        transition: 0.3s;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    .nav-btn:hover { background: #ff6b6b; transform: scale(1.05); }
+    .nav-btn:disabled { opacity: 0.3; pointer-events: none; }
+    .submit-btn {
+        background: linear-gradient(45deg, #ff6b6b, #4ecdc4);
+        border: none; color: #fff; padding: 15px 40px;
+        border-radius: 40px; font-size: 1.2rem; font-weight: bold;
+        cursor: pointer; transition: 0.3s; width: 100%; margin-top: 20px;
+    }
+    .submit-btn:hover { transform: scale(1.02); box-shadow: 0 10px 30px rgba(255,107,107,0.5); }
+    .loading-overlay {
+        position: fixed; top:0; left:0; width:100%; height:100%;
+        background: rgba(0,0,0,0.8); backdrop-filter: blur(5px);
+        display: none; justify-content: center; align-items: center; z-index: 9999;
+    }
+    .loading-content {
+        background: rgba(255,255,255,0.1); padding: 40px; border-radius: 60px;
+        text-align: center; border: 1px solid rgba(255,255,255,0.2);
+    }
+    .progress-bar {
+        width: 300px; height: 10px; background: rgba(255,255,255,0.2);
+        border-radius: 10px; margin: 20px 0; overflow: hidden;
+    }
+    .progress-fill {
+        width: 0%; height: 100%; background: linear-gradient(90deg, #ff6b6b, #4ecdc4);
+        border-radius: 10px; transition: width 0.3s;
+    }
+    .loading-content p { color: #fff; font-size: 1.2rem; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="questions-container">
+    <div class="question-card active" data-q="1">
+        <div class="question-label"><i class="fas fa-wallet"></i> ما هو نطاق ميزانيتك؟</div>
+        <div class="options-group">
+            <label class="option-item"><span class="checkmark"><i class="fas fa-check"></i></span> أقل من 50,000 ريال <input type="radio" name="budget_range" value="0-50000" required></label>
+            <label class="option-item"><span class="checkmark"><i class="fas fa-check"></i></span> 50,000 - 70,000 <input type="radio" name="budget_range" value="50000-70000"></label>
+            <label class="option-item"><span class="checkmark"><i class="fas fa-check"></i></span> 70,000 - 90,000 <input type="radio" name="budget_range" value="70000-90000"></label>
+            <label class="option-item"><span class="checkmark"><i class="fas fa-check"></i></span> 90,000 - 120,000 <input type="radio" name="budget_range" value="90000-120000"></label>
+            <label class="option-item"><span class="checkmark"><i class="fas fa-check"></i></span> أكثر من 120,000 <input type="radio" name="budget_range" value="120000-999999"></label>
+        </div>
+    </div>
+    <div class="question-card" data-q="2">
+        <div class="question-label"><i class="fas fa-users"></i> كم عدد الركاب المعتاد؟</div>
+        <div class="options-group">
+            <label class="option-item"><span class="checkmark"><i class="fas fa-check"></i></span> 2 راكب <input type="radio" name="seats" value="2"></label>
+            <label class="option-item"><span class="checkmark"><i class="fas fa-check"></i></span> 4 ركاب <input type="radio" name="seats" value="4"></label>
+            <label class="option-item"><span class="checkmark"><i class="fas fa-check"></i></span> 5 ركاب <input type="radio" name="seats" value="5"></label>
+            <label class="option-item"><span class="checkmark"><i class="fas fa-check"></i></span> 7 ركاب فأكثر <input type="radio" name="seats" value="7"></label>
+        </div>
+        <div class="nav-buttons"><button type="button" class="nav-btn prev"><i class="fas fa-arrow-right"></i> السابق</button></div>
+    </div>
+    <div class="question-card" data-q="3">
+        <div class="question-label"><i class="fas fa-car"></i> عن ماذا تبحث؟ <span style="font-size:1.5rem;">🚗</span></div>
+        <div class="options-group">
+            <label class="option-item"><span class="checkmark"><i class="fas fa-check"></i></span> الكل (بدون تفضيل) 🚘 <input type="radio" name="car_type" value="الكل"></label>
+            <label class="option-item"><span class="checkmark"><i class="fas fa-check"></i></span> سيدان 🚗 <input type="radio" name="car_type" value="سيدان"></label>
+            <label class="option-item"><span class="checkmark"><i class="fas fa-check"></i></span> SUV / دفع رباعي 🛻 <input type="radio" name="car_type" value="SUV"></label>
+            <label class="option-item"><span class="checkmark"><i class="fas fa-check"></i></span> هاتشباك 🚙 <input type="radio" name="car_type" value="هاتشباك"></label>
+            <label class="option-item"><span class="checkmark"><i class="fas fa-check"></i></span> بيك أب 🛻 <input type="radio" name="car_type" value="بيك أب"></label>
+        </div>
+        <div class="nav-buttons"><button type="button" class="nav-btn prev"><i class="fas fa-arrow-right"></i> السابق</button></div>
+    </div>
+    <div class="question-card" data-q="4">
+        <div class="question-label"><i class="fas fa-star"></i> حدد اولوياتك للشراء <span style="font-size:1.5rem;">🎯</span></div>
+        <div class="priorities-group">
+            <label class="priority-item"><span class="checkmark"><i class="fas fa-check"></i></span> اقتصاد في الوقود ⛽ <input type="checkbox" name="priority_fuel" value="true"></label>
+            <label class="priority-item"><span class="checkmark"><i class="fas fa-check"></i></span> الأمان 🛡️ <input type="checkbox" name="priority_safety" value="true"></label>
+            <label class="priority-item"><span class="checkmark"><i class="fas fa-check"></i></span> صيانة منخفضة 🔧 <input type="checkbox" name="priority_maintenance" value="true"></label>
+            <label class="priority-item"><span class="checkmark"><i class="fas fa-check"></i></span> قطع الغيار ⚙️ <input type="checkbox" name="priority_parts" value="true"></label>
+        </div>
+        <div class="nav-buttons">
+            <button type="button" class="nav-btn prev"><i class="fas fa-arrow-right"></i> السابق</button>
+            <button type="button" class="nav-btn next">التالي <i class="fas fa-arrow-left"></i></button>
+        </div>
+    </div>
+    <div class="question-card" data-q="5">
+        <div class="question-label"><i class="fas fa-road"></i> كيف ستستخدم السيارة بشكل أساسي؟</div>
+        <div class="options-group">
+            <label class="option-item"><span class="checkmark"><i class="fas fa-check"></i></span> تنقلات يومية 🏙️ <input type="radio" name="usage" value="daily"></label>
+            <label class="option-item"><span class="checkmark"><i class="fas fa-check"></i></span> رحلات وسفر 🏖️ <input type="radio" name="usage" value="family"></label>
+            <label class="option-item"><span class="checkmark"><i class="fas fa-check"></i></span> مغامرات ⛰️ <input type="radio" name="usage" value="offroad"></label>
+            <label class="option-item"><span class="checkmark"><i class="fas fa-check"></i></span> أعمال 💼 <input type="radio" name="usage" value="business"></label>
+        </div>
+        <div class="nav-buttons"><button type="button" class="nav-btn prev"><i class="fas fa-arrow-right"></i> السابق</button></div>
+    </div>
+    <button type="button" class="submit-btn" id="submitBtn" style="display: none;">{{ t.start_consultation }}</button>
+</div>
+<div class="loading-overlay" id="loadingOverlay">
+    <div class="loading-content">
+        <i class="fas fa-car" style="font-size: 3rem; color: #ff6b6b;"></i>
+        <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+        <p>جاري تحليل احتياجاتك...</p>
+    </div>
+</div>
+
+<script>
+    let currentQ = 1; const totalQs = 5;
+    const cards = document.querySelectorAll('.question-card');
+    const submitBtn = document.getElementById('submitBtn');
+    const loadingOverlay = document.getElementById('loadingOverlay');
+    const progressFill = document.getElementById('progressFill');
+
+    function showQuestion(q) {
+        cards.forEach(c => c.classList.remove('active'));
+        document.querySelector(`.question-card[data-q="${q}"]`).classList.add('active');
+        submitBtn.style.display = (q === totalQs) ? 'block' : 'none';
+    }
+
+    document.querySelectorAll('.option-item input[type="radio"]').forEach(radio => {
+        radio.addEventListener('change', function() {
+            const parent = this.closest('.options-group');
+            parent.querySelectorAll('.option-item').forEach(item => item.classList.remove('selected'));
+            this.closest('.option-item').classList.add('selected');
+            const q = parseInt(this.closest('.question-card').dataset.q);
+            if (q !== 4 && currentQ < totalQs) {
+                setTimeout(() => { currentQ++; showQuestion(currentQ); }, 300);
+            }
+        });
+    });
+
+    document.querySelectorAll('.priority-item').forEach(item => {
+        item.addEventListener('click', function() {
+            const checkbox = this.querySelector('input[type="checkbox"]');
+            checkbox.checked = !checkbox.checked;
+            if (checkbox.checked) this.classList.add('selected');
+            else this.classList.remove('selected');
+        });
+    });
+
+    document.querySelectorAll('.nav-btn.prev').forEach(btn => {
+        btn.addEventListener('click', function() { if (currentQ > 1) { currentQ--; showQuestion(currentQ); } });
+    });
+    document.querySelectorAll('.nav-btn.next').forEach(btn => {
+        btn.addEventListener('click', function() { if (currentQ < totalQs) { currentQ++; showQuestion(currentQ); } });
+    });
+
+    submitBtn.addEventListener('click', function() {
+        const data = {
+            budget: document.querySelector('input[name="budget_range"]:checked')?.value || '0-50000',
+            seats: document.querySelector('input[name="seats"]:checked')?.value || '5',
+            car_type: document.querySelector('input[name="car_type"]:checked')?.value || 'الكل',
+            priority_fuel: document.querySelector('input[name="priority_fuel"]')?.checked || false,
+            priority_safety: document.querySelector('input[name="priority_safety"]')?.checked || false,
+            priority_maintenance: document.querySelector('input[name="priority_maintenance"]')?.checked || false,
+            priority_parts: document.querySelector('input[name="priority_parts"]')?.checked || false,
+            usage: document.querySelector('input[name="usage"]:checked')?.value || 'daily'
+        };
+        loadingOverlay.style.display = 'flex';
+        let progress = 0;
+        const interval = setInterval(() => {
+            progress++; progressFill.style.width = progress + '%';
+            if (progress >= 100) {
+                clearInterval(interval);
+                fetch('/results', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                })
+                .then(res => res.json())
+                .then(results => {
+                    localStorage.setItem('autoMatchResults', JSON.stringify(results));
+                    window.location.href = '/display_results';
+                })
+                .catch(err => { loadingOverlay.style.display = 'none'; alert('حدث خطأ'); });
+            }
+        }, 50);
+    });
+
+    document.querySelectorAll('.option-item input:checked').forEach(radio => {
+        radio.closest('.option-item').classList.add('selected');
+    });
+    document.querySelectorAll('.priority-item input:checked').forEach(checkbox => {
+        checkbox.closest('.priority-item').classList.add('selected');
+    });
+    showQuestion(1);
+</script>
+{% endblock %}
